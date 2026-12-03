@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'camera_screen.dart';
 import '../../core/services/history_service.dart';
 import '../../core/services/ocr_service.dart';
 import '../../core/services/tts_service.dart';
@@ -49,12 +50,21 @@ class _ScanScreenState extends State<ScanScreen> {
             : 'Membuka galeri...';
       });
 
-      final XFile? image = await _picker.pickImage(
-        source: source,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 90,
-      );
+            XFile? image;
+      if (source == ImageSource.camera) {
+        image = await Navigator.push<XFile>(
+          context,
+          MaterialPageRoute(builder: (_) => const CameraScreen()),
+        );
+        if (!mounted) return;
+      } else {
+        image = await _picker.pickImage(
+          source: source,
+          maxWidth: 1920,
+          maxHeight: 1920,
+          imageQuality: 90,
+        );
+      }
 
       if (image == null) {
         setState(() => _isLoading = false);
@@ -109,6 +119,7 @@ class _ScanScreenState extends State<ScanScreen> {
     double volume = TtsService.instance.volume;
     SpeechSpeed speed = TtsService.instance.speed;
 
+  TtsService.instance.speak(result.fullText);
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -252,7 +263,7 @@ class _ScanScreenState extends State<ScanScreen> {
         ],
       ),
      ),
-    );
+    ).then((_) => TtsService.instance.stop());
   }
 
   void _showOcrFailedDialog(String message) {
