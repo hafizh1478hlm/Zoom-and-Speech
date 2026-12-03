@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'camera_screen.dart';
+import 'result_screen.dart';
 import '../../core/services/history_service.dart';
 import '../../core/services/ocr_service.dart';
 import '../../core/services/tts_service.dart';
@@ -144,7 +145,8 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
         content: SizedBox(
           width: double.maxFinite,
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -230,6 +232,7 @@ class _ScanScreenState extends State<ScanScreen> {
               ),
             ],
           ),
+          ),
         ),
         actions: [
           TextButton.icon(
@@ -257,6 +260,12 @@ class _ScanScreenState extends State<ScanScreen> {
             onPressed: () {
               TtsService.instance.stop();
               Navigator.pop(context);
+              Navigator.push(
+                this.context,
+                MaterialPageRoute(
+                  builder: (_) => ResultScreen(text: result.fullText),
+                ),
+              );
             },
             child: const Text('Lanjut ke Hasil'),
           ),
