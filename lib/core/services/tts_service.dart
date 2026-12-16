@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,9 @@ enum SpeechSpeed {
   final double rate;
   const SpeechSpeed(this.label, this.rate);
 }
+
+/// Status pembacaan teks (US-06).
+enum TtsStatus { idle, speaking, paused }
 
 class TtsService {
   TtsService._();
@@ -24,8 +28,15 @@ class TtsService {
   SpeechSpeed _speed = SpeechSpeed.normal;
   double _volume = 1.0;
 
+  /// Teks yang sedang dibacakan atau dijeda (null jika idle).
+  String? _currentText;
+
+  /// Status TTS yang didengarkan UI. Dipakai bersama oleh semua layar.
+  final ValueNotifier<TtsStatus> status = ValueNotifier(TtsStatus.idle);
+
   SpeechSpeed get speed => _speed;
   double get volume => _volume;
+  String? get currentText => _currentText;
 
   /// Memuat pengaturan tersimpan dan menerapkannya ke mesin TTS.
   Future<void> init() async {
@@ -41,10 +52,22 @@ class TtsService {
     final savedVolume = prefs.getDouble(_kVolume) ?? 1.0;
     _volume = savedVolume.clamp(0.1, 1.0).toDouble();
 
+    _tts.setStartHandler(() => status.value = TtsStatus.speaking);
+    _tts.setContinueHandler(() => status.value = TtsStatus.speaking);
+    _tts.setPauseHandler(() => status.value = TtsStatus.paused);
+    _tts.setCompletionHandler(_toIdle);
+    _tts.setCancelHandler(_toIdle);
+    _tts.setErrorHandler((_) => _toIdle());
+
     await _tts.setLanguage('id-ID');
     await _tts.setPitch(1.0);
     await _apply();
     _ready = true;
+  }
+
+  void _toIdle() {
+    _currentText = null;
+    status.value = TtsStatus.idle;
   }
 
   Future<void> _apply() async {
@@ -68,13 +91,46 @@ class TtsService {
     await _apply();
   }
 
+  /// Membacakan teks dari awal (posisi jeda sebelumnya dibuang).
   Future<void> speak(String text) async {
     await init();
-    await _tts.stop();
+    await stop();
+    _currentText = text;
     await _tts.speak(text);
   }
 
+  /// Menjeda pembacaan (US-06).
+  ///
+  /// Catatan: di Android, plugin mencatat posisi lewat onRangeStart yang
+  /// hanya ada di API >= 26. Di bawah itu, Lanjutkan akan membaca dari awal
+  /// (best effort).
+  Future<void> pause() async {
+    if (status.value != TtsStatus.speaking) return;
+    // Set lebih dulu agar ketukan ganda tidak memanggil pause() dua kali
+    // (plugin memotong teks lagi setiap pause dan bisa melompati kalimat).
+    status.value = TtsStatus.paused;
+    try {
+      await _tts.pause();
+    } catch (_) {
+      await stop();
+    }
+  }
+
+  /// Melanjutkan dari posisi jeda terakhir (US-06).
+  ///
+  /// Sengaja tidak lewat [speak] karena stop() di plugin menghapus posisi
+  /// jeda. Di Android, memanggil speak() dengan teks yang sama saat sedang
+  /// dijeda membuat plugin membacakan sisa teksnya saja.
+  Future<void> resume() async {
+    final text = _currentText;
+    if (status.value != TtsStatus.paused || text == null) return;
+    status.value = TtsStatus.speaking;
+    await _tts.speak(text);
+  }
+
+  /// Menghentikan pembacaan; status selalu kembali ke idle.
   Future<void> stop() async {
+    _toIdle();
     await _tts.stop();
   }
 }

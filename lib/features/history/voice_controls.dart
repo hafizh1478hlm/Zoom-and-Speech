@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/services/tts_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/speech_buttons.dart';
 
-/// Kontrol suara (US-07): kecepatan, volume, Bacakan, Berhenti.
+/// Kontrol suara (US-06, US-07): kecepatan, volume, Bacakan/Jeda/Lanjutkan, Berhenti.
 /// Dipakai di halaman detail riwayat.
 class VoiceControls extends StatefulWidget {
   final String text;
@@ -91,25 +92,7 @@ class _VoiceControlsState extends State<VoiceControls> {
           ],
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () => TtsService.instance.speak(widget.text),
-                icon: const Icon(Icons.volume_up_rounded),
-                label: const Text('Bacakan'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => TtsService.instance.stop(),
-                icon: const Icon(Icons.stop_rounded),
-                label: const Text('Berhenti'),
-              ),
-            ),
-          ],
-        ),
+        SpeechButtons(text: widget.text),
       ],
     );
   }
