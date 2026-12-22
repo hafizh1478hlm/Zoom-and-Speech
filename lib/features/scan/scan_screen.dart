@@ -8,6 +8,7 @@ import '../../core/services/ocr_service.dart';
 import '../../core/services/tts_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../history/history_screen.dart';
+import '../settings/voice_settings_screen.dart';
 
 
 class ScanScreen extends StatefulWidget {
@@ -567,12 +568,16 @@ class _ScanScreenState extends State<ScanScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentNavIndex,
           onTap: (index) {
-            if (index == 1) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const HistoryScreen()),
-              );
-            }
+            if (index == _currentNavIndex) return;
+            // Suara dihentikan setiap kali pindah tab.
+            TtsService.instance.stop();
+            final Widget page = index == 1
+                ? const HistoryScreen()
+                : const VoiceSettingsScreen();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => page),
+            );
           },
           backgroundColor: AppColors.surface,
           selectedItemColor: AppColors.primary,
