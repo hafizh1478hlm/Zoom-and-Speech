@@ -79,6 +79,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
+  /// Hapus semua riwayat akun ini, dengan konfirmasi lebih dulu.
+  Future<void> _confirmClearAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          'Hapus semua riwayat?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: const Text(
+          'Semua teks di riwayat akan dihapus permanen dan tidak bisa dikembalikan.',
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    await HistoryService.instance.clearAll();
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Semua riwayat dihapus')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -96,48 +146,76 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        title: Text(
-                          item.text.replaceAll('\n', ' '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            item.formattedDate,
-                            style: Theme.of(context).textTheme.bodySmall,
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: OutlinedButton.icon(
+                        onPressed: _confirmClearAll,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          foregroundColor: AppColors.accent,
+                          side: const BorderSide(color: AppColors.accent, width: 1.8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        trailing: IconButton(
-                          tooltip: 'Hapus',
-                          iconSize: 28,
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          onPressed: () => _confirmDelete(item),
+                        icon: const Icon(Icons.delete_sweep_rounded, size: 26),
+                        label: const Text(
+                          'Hapus semua riwayat',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => HistoryDetailScreen(item: item),
-                            ),
-                          );
-                        },
                       ),
-                    );
-                  },
+                    ),
+                    Expanded(child: _buildList()),
+                  ],
                 ),
+    );
+  }
+
+  Widget _buildList() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final item = _items[index];
+        return Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            title: Text(
+              item.text.replaceAll('\n', ' '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                item.formattedDate,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: 'Hapus',
+              iconSize: 28,
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => _confirmDelete(item),
+            ),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => HistoryDetailScreen(item: item),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
