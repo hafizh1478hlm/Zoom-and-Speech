@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/services/tts_service.dart';
+import '../../core/widgets/speech_buttons.dart';
 import '../../core/widgets/zoomable_text.dart';
 
 class ResultScreen extends StatefulWidget {
@@ -18,11 +19,6 @@ class _ResultScreenState extends State<ResultScreen> {
     super.dispose();
   }
 
-  Future<void> _bacakan() async {
-    await TtsService.instance.stop();
-    await TtsService.instance.speak(widget.text);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -34,25 +30,7 @@ class _ResultScreenState extends State<ResultScreen> {
             children: [
               Expanded(child: ZoomableText(text: widget.text)),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _bacakan,
-                      icon: const Icon(Icons.volume_up_rounded),
-                      label: const Text('Bacakan'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => TtsService.instance.stop(),
-                      icon: const Icon(Icons.stop_rounded),
-                      label: const Text('Berhenti'),
-                    ),
-                  ),
-                ],
-              ),
+              SpeechButtons(text: widget.text),
             ],
           ),
         ),

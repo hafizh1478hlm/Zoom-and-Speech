@@ -7,6 +7,7 @@ import '../../core/services/history_service.dart';
 import '../../core/services/ocr_service.dart';
 import '../../core/services/tts_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/speech_buttons.dart';
 import '../history/history_screen.dart';
 
 
@@ -230,21 +231,14 @@ class _ScanScreenState extends State<ScanScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              // US-06: Bacakan / Jeda / Lanjutkan + Berhenti
+              SpeechButtons(text: result.fullText),
             ],
           ),
           ),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () => TtsService.instance.speak(result.fullText),
-              icon: const Icon(Icons.volume_up_rounded),
-              label: const Text('Bacakan'),
-          ),
-          TextButton.icon(
-            onPressed: () => TtsService.instance.stop(),
-              icon: const Icon(Icons.stop_rounded),
-              label: const Text('Berhenti'),
-          ),
           TextButton(
             onPressed: () {
               TtsService.instance.stop();
